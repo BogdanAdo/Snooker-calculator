@@ -16,8 +16,8 @@ input{width:100%;background:none;border:0;color:#fff;text-align:center;font-size
 .s{font-size:3.5rem;font-weight:700}
 .g{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:10px}
 button{padding:14px 4px;border:0;border-radius:10px;font-size:1rem;background:#e8e8e8;color:#111}
-#mic{width:100%;margin-top:12px;background:#ffd54a;font-weight:700}
-#log{min-height:2.5em;opacity:.8;text-align:center}
+.balls{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-top:14px;justify-items:center}
+.balls button{width:100%;max-width:76px;aspect-ratio:1;padding:0;border-radius:50%;font-size:1.7rem;font-weight:700;color:#fff;text-shadow:0 1px 3px #000;box-shadow:0 3px 6px #0008}
 </style>
 </head>
 <body>
@@ -25,25 +25,21 @@ button{padding:14px 4px;border:0;border-radius:10px;font-size:1rem;background:#e
  <div class="c" id="c0"><input value="Jucător 1" aria-label="Nume 1"><div class="s" id="s0"></div><div id="i0"></div></div>
  <div class="c" id="c1"><input value="Jucător 2" aria-label="Nume 2"><div class="s" id="s1"></div><div id="i1"></div></div>
 </div>
-<button id="mic">🎤 Pornește microfonul</button>
-<p id="log">Spune: „unu” … „șapte” sau culoarea, „fault cinci”, „schimb”, „anulează”.</p>
+<div class="balls" id="keys"></div>
+<div class="g">
+ <button data-f="4" style="grid-column:1/-1">Fault 4</button>
+</div>
+<div class="g" style="grid-template-columns:repeat(3,1fr)">
+ <button id="sch">Schimb</button><button id="anl">Anulează</button><button id="nou">Frame nou</button>
+</div>
 <p id="rec" style="text-align:center"></p>
 <button id="rst" style="width:100%">🗑 Resetează recordurile</button>
-<div class="g" id="keys"></div>
-<div class="g">
- <button data-c="schimb">Schimb</button><button data-c="fault">Fault 4</button>
- <button data-c="anuleaza">Anulează</button><button id="nou">Frame nou</button>
-</div>
 <script>
 const KEY='snooker';
 const fresh=()=>({s:[0,0],b:0,t:0,max:[0,0],f:[0,0]});
 let st=fresh(), hist=[];
 try{st=JSON.parse(localStorage.getItem(KEY))||st}catch(e){}
 const $=id=>document.getElementById(id);
-const NUM={unu:1,una:1,'1':1,rosie:1,rosu:1,doi:2,doua:2,'2':2,galbena:1,galben:1,trei:3,'3':3,verde:2,patru:4,'4':4,maro:3,cinci:5,'5':5,albastra:4,albastru:4,sase:6,'6':6,roz:5,sapte:7,'7':7,neagra:6,negru:6};
-const FAULT=['fault','fault-ul','fault.','folt','fold','fault,','greseala','penalizare'];
-const norm=t=>t.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').split(/[\s,.!?;+]+/).filter(Boolean);
-
 const inputs=()=>document.querySelectorAll('.c input');
 let names=['Jucător 1','Jucător 2'];
 try{names=JSON.parse(localStorage.getItem(KEY+'-nume'))||names}catch(e){}
@@ -66,25 +62,14 @@ const save=()=>hist.push(JSON.stringify(st));
 const swap=()=>{st.t=1-st.t;st.b=0};
 function pot(n){save();st.s[st.t]+=n;st.b+=n;st.max[st.t]=Math.max(st.max[st.t],st.b)}
 function fault(n){save();st.s[1-st.t]+=Math.min(7,Math.max(4,n));swap()}
-function command(text){
- const w=norm(text);
- const ok=x=>Object.hasOwn(NUM,x)||FAULT.includes(x)||['schimb','schimba','anuleaza'].includes(x)||/^[1-7]{2,}$/.test(x);
- if(!w.length||!w.every(ok))return false;
- for(let i=0;i<w.length;i++){
-  const x=w[i];
-  if(FAULT.includes(x)){const n=NUM[w[i+1]];if(n)i++;fault(n||4)}
-  else if(x==='schimb'||x==='schimba'){save();swap()}
-  else if(x==='anuleaza'){if(hist.length)st=JSON.parse(hist.pop())}
-  else if(NUM[x])pot(NUM[x]);
-  else if(/^[1-7]{2,}$/.test(x))[...x].forEach(d=>pot(+d));
- }
- render();
- return true;
-}
-['Roșie','Galbenă','Verde','Maro','Albastră','Roz','Neagră'].forEach((n,i)=>{
- const b=document.createElement('button');const v=i||1;b.textContent=v+' '+n;b.onclick=()=>{pot(v);render()};$('keys').appendChild(b);
+[['Roșie',1,'#d0141c'],['Galbenă',1,'#f2c200'],['Verde',2,'#12833b'],['Maro',3,'#7a4320'],['Albastră',4,'#1459c7'],['Roz',5,'#ec6a9c'],['Neagră',6,'#111']].forEach(([n,v,c])=>{
+ const b=document.createElement('button');b.textContent=v;b.title=n;b.setAttribute('aria-label',n+', '+v);
+ b.style.background='radial-gradient(circle at 32% 28%,#fff9 0 6%,'+c+' 32%)';
+ b.onclick=()=>{pot(v);render()};$('keys').appendChild(b);
 });
-document.querySelectorAll('[data-c]').forEach(b=>b.onclick=()=>command(b.dataset.c));
+document.querySelectorAll('[data-f]').forEach(b=>b.onclick=()=>{fault(+b.dataset.f);render()});
+$('sch').onclick=()=>{save();swap();render()};
+$('anl').onclick=()=>{if(hist.length){st=JSON.parse(hist.pop());render()}};
 $('nou').onclick=()=>{
  if(!confirm('Închei frame-ul?'))return;
  save();const f=[...st.f];if(st.s[0]!==st.s[1])f[st.s[0]>st.s[1]?0:1]++;
@@ -98,20 +83,6 @@ $('rst').onclick=()=>{
  st={...fresh(),f:st.f,t:st.t};hist=[];render();
 };
 
-const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
-let on=false,rec;
-const stop=msg=>{on=false;$('mic').textContent='🎤 Pornește microfonul';if(msg)$('log').textContent=msg};
-if(!SR)stop('Browserul nu suportă recunoaștere vocală. Încearcă Chrome; butoanele funcționează.');
-else{
- rec=new SR();rec.lang='ro-RO';rec.continuous=true;rec.interimResults=false;
- rec.onresult=e=>{for(let i=e.resultIndex;i<e.results.length;i++)if(e.results[i].isFinal){const t=e.results[i][0].transcript;if(command(t))$('log').textContent='Comandă: '+t}};
- rec.onerror=e=>{if(e.error!=='no-speech'&&e.error!=='aborted')stop('Eroare microfon: '+e.error)};
- rec.onend=()=>{if(on)setTimeout(()=>{if(on)try{rec.start()}catch(e){}},250)};
- $('mic').onclick=()=>{
-  if(on){stop();rec.stop()}
-  else{on=true;$('mic').textContent='⏹ Oprește microfonul';try{rec.start()}catch(e){}}
- };
-}
 render();
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 </script>
