@@ -3,6 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#0c2e1f">
+<link rel="apple-touch-icon" href="icon-192.png">
 <title>Scor Snooker</title>
 <style>
 body{margin:0;padding:12px 16px;background:#0c2e1f;color:#fff;font-family:system-ui,sans-serif}
@@ -35,7 +38,7 @@ const fresh=()=>({s:[0,0],b:0,t:0,max:[0,0],f:[0,0]});
 let st=fresh(), hist=[];
 try{st=JSON.parse(localStorage.getItem(KEY))||st}catch(e){}
 const $=id=>document.getElementById(id);
-const NUM={unu:1,una:1,'1':1,rosie:1,rosu:1,doi:2,doua:2,'2':2,galbena:2,galben:2,trei:3,'3':3,verde:3,patru:4,'4':4,maro:4,cinci:5,'5':5,albastra:5,albastru:5,sase:6,'6':6,roz:6,sapte:7,'7':7,neagra:7,negru:7};
+const NUM={unu:1,una:1,'1':1,rosie:1,rosu:1,doi:2,doua:2,'2':2,galbena:1,galben:1,trei:3,'3':3,verde:2,patru:4,'4':4,maro:3,cinci:5,'5':5,albastra:4,albastru:4,sase:6,'6':6,roz:5,sapte:7,'7':7,neagra:6,negru:6};
 const FAULT=['fault','fault-ul','fault.','folt','fold','fault,','greseala','penalizare'];
 const norm=t=>t.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').split(/[\s,.!?;+]+/).filter(Boolean);
 
@@ -53,6 +56,8 @@ function pot(n){save();st.s[st.t]+=n;st.b+=n;st.max[st.t]=Math.max(st.max[st.t],
 function fault(n){save();st.s[1-st.t]+=Math.min(7,Math.max(4,n));swap()}
 function command(text){
  const w=norm(text);
+ const ok=x=>Object.hasOwn(NUM,x)||FAULT.includes(x)||['schimb','schimba','anuleaza'].includes(x)||/^[1-7]{2,}$/.test(x);
+ if(!w.length||!w.every(ok))return false;
  for(let i=0;i<w.length;i++){
   const x=w[i];
   if(FAULT.includes(x)){const n=NUM[w[i+1]];if(n)i++;fault(n||4)}
@@ -62,9 +67,10 @@ function command(text){
   else if(/^[1-7]{2,}$/.test(x))[...x].forEach(d=>pot(+d));
  }
  render();
+ return true;
 }
 ['Roșie','Galbenă','Verde','Maro','Albastră','Roz','Neagră'].forEach((n,i)=>{
- const b=document.createElement('button');b.textContent=(i+1)+' '+n;b.onclick=()=>{pot(i+1);render()};$('keys').appendChild(b);
+ const b=document.createElement('button');const v=i||1;b.textContent=v+' '+n;b.onclick=()=>{pot(v);render()};$('keys').appendChild(b);
 });
 document.querySelectorAll('[data-c]').forEach(b=>b.onclick=()=>command(b.dataset.c));
 $('nou').onclick=()=>{
@@ -79,7 +85,7 @@ const stop=msg=>{on=false;$('mic').textContent='🎤 Pornește microfonul';if(ms
 if(!SR)stop('Browserul nu suportă recunoaștere vocală. Încearcă Chrome; butoanele funcționează.');
 else{
  rec=new SR();rec.lang='ro-RO';rec.continuous=true;rec.interimResults=false;
- rec.onresult=e=>{for(let i=e.resultIndex;i<e.results.length;i++)if(e.results[i].isFinal){const t=e.results[i][0].transcript;$('log').textContent='Am auzit: '+t;command(t)}};
+ rec.onresult=e=>{for(let i=e.resultIndex;i<e.results.length;i++)if(e.results[i].isFinal){const t=e.results[i][0].transcript;if(command(t))$('log').textContent='Comandă: '+t}};
  rec.onerror=e=>{if(e.error!=='no-speech'&&e.error!=='aborted')stop('Eroare microfon: '+e.error)};
  rec.onend=()=>{if(on)setTimeout(()=>{if(on)try{rec.start()}catch(e){}},250)};
  $('mic').onclick=()=>{
@@ -88,6 +94,7 @@ else{
  };
 }
 render();
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 </script>
 </body>
 </html>
