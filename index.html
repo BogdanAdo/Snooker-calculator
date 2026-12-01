@@ -27,6 +27,7 @@ button{padding:14px 4px;border:0;border-radius:10px;font-size:1rem;background:#e
 </div>
 <button id="mic">🎤 Pornește microfonul</button>
 <p id="log">Spune: „unu” … „șapte” sau culoarea, „fault cinci”, „schimb”, „anulează”.</p>
+<p id="rec" style="text-align:center"></p>
 <div class="g" id="keys"></div>
 <div class="g">
  <button data-c="schimb">Schimb</button><button data-c="fault">Fault 4</button>
@@ -42,7 +43,17 @@ const NUM={unu:1,una:1,'1':1,rosie:1,rosu:1,doi:2,doua:2,'2':2,galbena:1,galben:
 const FAULT=['fault','fault-ul','fault.','folt','fold','fault,','greseala','penalizare'];
 const norm=t=>t.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').split(/[\s,.!?;+]+/).filter(Boolean);
 
+const inputs=()=>document.querySelectorAll('.c input');
+let names=['Jucător 1','Jucător 2'];
+try{names=JSON.parse(localStorage.getItem(KEY+'-nume'))||names}catch(e){}
+function records(){
+ st.rec=st.rec||{s:{v:0,n:''},b:{v:0,n:''}};
+ for(const i of [0,1])for(const [k,v] of [['s',st.s[i]],['b',st.max[i]]])if(v>st.rec[k].v)st.rec[k]={v,n:names[i]};
+ const show=r=>r.v?r.n.replace(/&/g,'&amp;').replace(/</g,'&lt;')+' ('+r.v+')':'-';
+ $('rec').innerHTML='🏆 Scor record: <b>'+show(st.rec.s)+'</b><br>🔥 Break record: <b>'+show(st.rec.b)+'</b>';
+}
 function render(){
+ records();
  for(const i of [0,1]){
   $('s'+i).textContent=st.s[i];
   $('i'+i).innerHTML='Break: <b>'+(st.t===i?st.b:0)+'</b><br>Break maxim: '+st.max[i]+'<br>Frame-uri: '+st.f[i];
@@ -76,8 +87,10 @@ document.querySelectorAll('[data-c]').forEach(b=>b.onclick=()=>command(b.dataset
 $('nou').onclick=()=>{
  if(!confirm('Închei frame-ul?'))return;
  save();const f=[...st.f];if(st.s[0]!==st.s[1])f[st.s[0]>st.s[1]?0:1]++;
- st={...fresh(),f,max:st.max};render();
+ st={...fresh(),f,max:st.max,rec:st.rec};render();
 };
+
+inputs().forEach((el,i)=>{el.value=names[i];el.oninput=()=>{names[i]=el.value.trim()||'Jucător '+(i+1);try{localStorage.setItem(KEY+'-nume',JSON.stringify(names))}catch(e){}}});
 
 const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
 let on=false,rec;
