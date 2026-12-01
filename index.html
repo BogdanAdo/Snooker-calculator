@@ -28,6 +28,7 @@ button{padding:14px 4px;border:0;border-radius:10px;font-size:1rem;background:#e
 <button id="mic">🎤 Pornește microfonul</button>
 <p id="log">Spune: „unu” … „șapte” sau culoarea, „fault cinci”, „schimb”, „anulează”.</p>
 <p id="rec" style="text-align:center"></p>
+<button id="rst" style="width:100%">🗑 Resetează recordurile</button>
 <div class="g" id="keys"></div>
 <div class="g">
  <button data-c="schimb">Schimb</button><button data-c="fault">Fault 4</button>
@@ -91,6 +92,11 @@ $('nou').onclick=()=>{
 };
 
 inputs().forEach((el,i)=>{el.value=names[i];el.oninput=()=>{names[i]=el.value.trim()||'Jucător '+(i+1);try{localStorage.setItem(KEY+'-nume',JSON.stringify(names))}catch(e){}}});
+
+$('rst').onclick=()=>{
+ if(!confirm('Ștergi recordurile? Se aduc la zero și scorul din frame-ul curent și break-urile maxime.'))return;
+ st={...fresh(),f:st.f,t:st.t};hist=[];render();
+};
 
 const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
 let on=false,rec;
