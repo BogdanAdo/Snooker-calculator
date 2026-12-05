@@ -41,7 +41,7 @@ button{padding:14px 4px;border:0;border-radius:10px;font-size:1rem;background:#e
 <button id="rst" style="width:100%">🗑 Resetează recordurile</button>
 <script>
 const KEY='snooker';
-const fresh=()=>({s:[0,0],b:0,t:0,max:[0,0],f:[0,0],r:0,c:0,fr:false});
+const fresh=()=>({s:[0,0],b:0,t:0,max:[0,0],f:[0,0],r:0,c:0,fr:false,x:'r'});
 const COL=[1,2,3,4,5,6];
 let R=10;try{R=+localStorage.getItem(KEY+'-R')||10}catch(e){}
 function remaining(){
@@ -63,7 +63,11 @@ function records(){
 function render(){
  records();
  $('rp').textContent=Math.min(st.r,R);$('rl').textContent=Math.max(0,R-st.r);$('pr').textContent=remaining();
- const rb=$('keys').children[0];if(rb){rb.disabled=st.r>=R;rb.style.opacity=st.r>=R?.35:1}
+ [...$('keys').children].forEach(b=>{const ok=allowed(+b.dataset.v,b.dataset.k);b.disabled=!ok;b.style.opacity=ok?1:.3});
+ 
+
+ 
+
  for(const i of [0,1]){
   $('s'+i).textContent=st.s[i];
   $('i'+i).innerHTML='Break: <b>'+(st.t===i?st.b:0)+'</b><br>Break maxim: '+st.max[i]+'<br>Frame-uri: '+st.f[i];
@@ -72,18 +76,26 @@ function render(){
  try{localStorage.setItem(KEY,JSON.stringify(st))}catch(e){}
 }
 const save=()=>hist.push(JSON.stringify(st));
-const swap=()=>{st.t=1-st.t;st.b=0;if(st.r>=R)st.fr=true};
+const swap=()=>{st.t=1-st.t;st.b=0;st.x='r';if(st.r>=R)st.fr=true};
+function allowed(n,k){
+ const red=k==='r';
+ if(st.r<R)return red||st.x==='c';
+ if(red)return false;
+ return !st.fr||n===COL[st.c];
+}
 function pot(n,k){
- if(k==='r'&&st.r>=R)return;
+ if(!allowed(n,k))return;
  save();st.s[st.t]+=n;st.b+=n;st.max[st.t]=Math.max(st.max[st.t],st.b);
- if(k==='r')st.r++;
- else if(st.r>=R){if(!st.fr)st.fr=true;else if(n===COL[st.c])st.c++}
+ if(k==='r'){st.r++;st.x='c'}
+ else if(st.r<R)st.x='r';
+ else if(!st.fr)st.fr=true;
+ else st.c++;
 }
 function fault(n){save();st.s[1-st.t]+=Math.min(7,Math.max(4,n));swap()}
 [['Roșie',1,'#d0141c'],['Galbenă',1,'#f2c200'],['Verde',2,'#12833b'],['Maro',3,'#7a4320'],['Albastră',4,'#1459c7'],['Roz',5,'#ec6a9c'],['Neagră',6,'#111']].forEach(([n,v,c])=>{
  const b=document.createElement('button');b.textContent=v;b.title=n;b.setAttribute('aria-label',n+', '+v);
  b.style.background='radial-gradient(circle at 32% 28%,#fff9 0 6%,'+c+' 32%)';
- b.onclick=()=>{pot(v,n==='Roșie'?'r':'');render()};$('keys').appendChild(b);
+ b.dataset.v=v;b.dataset.k=n==='Roșie'?'r':'c';b.onclick=()=>{pot(v,b.dataset.k);render()};$('keys').appendChild(b);
 });
 document.querySelectorAll('[data-f]').forEach(b=>b.onclick=()=>{fault(+b.dataset.f);render()});
 $('sch').onclick=()=>{save();swap();render()};
