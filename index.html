@@ -25,6 +25,11 @@ button{padding:14px 4px;border:0;border-radius:10px;font-size:1rem;background:#e
  <div class="c" id="c0"><input value="Jucător 1" aria-label="Nume 1"><div class="s" id="s0"></div><div id="i0"></div></div>
  <div class="c" id="c1"><input value="Jucător 2" aria-label="Nume 2"><div class="s" id="s1"></div><div id="i1"></div></div>
 </div>
+<div style="margin-top:12px;background:#14452f;border-radius:12px;padding:10px;text-align:center">
+ <div>🔴 Băgate: <b id="rp">0</b> · Rămase: <b id="rl">10</b></div>
+ <div style="font-size:1.5rem;margin:4px 0">Puncte rămase pe masă: <b id="pr">0</b></div>
+ <div style="opacity:.8;font-size:.9rem">Roșii pe masă la start: <input id="rt" type="number" min="1" max="15" inputmode="numeric" style="width:3em;display:inline;font-size:1rem;border-bottom:1px solid #fff8"></div>
+</div>
 <div class="balls" id="keys"></div>
 <div class="g">
  <button data-f="4" style="grid-column:1/-1">Fault 4</button>
@@ -36,9 +41,15 @@ button{padding:14px 4px;border:0;border-radius:10px;font-size:1rem;background:#e
 <button id="rst" style="width:100%">🗑 Resetează recordurile</button>
 <script>
 const KEY='snooker';
-const fresh=()=>({s:[0,0],b:0,t:0,max:[0,0],f:[0,0]});
+const fresh=()=>({s:[0,0],b:0,t:0,max:[0,0],f:[0,0],r:0,c:0,fr:false});
+const COL=[1,2,3,4,5,6];
+let R=10;try{R=+localStorage.getItem(KEY+'-R')||10}catch(e){}
+function remaining(){
+ const left=Math.max(0,R-st.r);let sum=0;for(let i=st.c;i<6;i++)sum+=COL[i];
+ return left>0?left*7+21:(st.fr?0:6)+sum;
+}
 let st=fresh(), hist=[];
-try{st=JSON.parse(localStorage.getItem(KEY))||st}catch(e){}
+try{st={...st,...JSON.parse(localStorage.getItem(KEY))}}catch(e){}
 const $=id=>document.getElementById(id);
 const inputs=()=>document.querySelectorAll('.c input');
 let names=['Jucător 1','Jucător 2'];
@@ -51,6 +62,8 @@ function records(){
 }
 function render(){
  records();
+ $('rp').textContent=Math.min(st.r,R);$('rl').textContent=Math.max(0,R-st.r);$('pr').textContent=remaining();
+ const rb=$('keys').children[0];if(rb){rb.disabled=st.r>=R;rb.style.opacity=st.r>=R?.35:1}
  for(const i of [0,1]){
   $('s'+i).textContent=st.s[i];
   $('i'+i).innerHTML='Break: <b>'+(st.t===i?st.b:0)+'</b><br>Break maxim: '+st.max[i]+'<br>Frame-uri: '+st.f[i];
@@ -59,13 +72,18 @@ function render(){
  try{localStorage.setItem(KEY,JSON.stringify(st))}catch(e){}
 }
 const save=()=>hist.push(JSON.stringify(st));
-const swap=()=>{st.t=1-st.t;st.b=0};
-function pot(n){save();st.s[st.t]+=n;st.b+=n;st.max[st.t]=Math.max(st.max[st.t],st.b)}
+const swap=()=>{st.t=1-st.t;st.b=0;if(st.r>=R)st.fr=true};
+function pot(n,k){
+ if(k==='r'&&st.r>=R)return;
+ save();st.s[st.t]+=n;st.b+=n;st.max[st.t]=Math.max(st.max[st.t],st.b);
+ if(k==='r')st.r++;
+ else if(st.r>=R){if(!st.fr)st.fr=true;else if(n===COL[st.c])st.c++}
+}
 function fault(n){save();st.s[1-st.t]+=Math.min(7,Math.max(4,n));swap()}
 [['Roșie',1,'#d0141c'],['Galbenă',1,'#f2c200'],['Verde',2,'#12833b'],['Maro',3,'#7a4320'],['Albastră',4,'#1459c7'],['Roz',5,'#ec6a9c'],['Neagră',6,'#111']].forEach(([n,v,c])=>{
  const b=document.createElement('button');b.textContent=v;b.title=n;b.setAttribute('aria-label',n+', '+v);
  b.style.background='radial-gradient(circle at 32% 28%,#fff9 0 6%,'+c+' 32%)';
- b.onclick=()=>{pot(v);render()};$('keys').appendChild(b);
+ b.onclick=()=>{pot(v,n==='Roșie'?'r':'');render()};$('keys').appendChild(b);
 });
 document.querySelectorAll('[data-f]').forEach(b=>b.onclick=()=>{fault(+b.dataset.f);render()});
 $('sch').onclick=()=>{save();swap();render()};
@@ -78,6 +96,7 @@ $('nou').onclick=()=>{
 
 inputs().forEach((el,i)=>{el.value=names[i];el.oninput=()=>{names[i]=el.value.trim()||'Jucător '+(i+1);try{localStorage.setItem(KEY+'-nume',JSON.stringify(names))}catch(e){}}});
 
+$('rt').value=R;$('rt').onchange=()=>{R=Math.min(15,Math.max(1,Math.round(+$('rt').value)||10));$('rt').value=R;try{localStorage.setItem(KEY+'-R',R)}catch(e){}render()};
 $('rst').onclick=()=>{
  if(!confirm('Ștergi recordurile? Se aduc la zero și scorul din frame-ul curent și break-urile maxime.'))return;
  st={...fresh(),f:st.f,t:st.t};hist=[];render();
